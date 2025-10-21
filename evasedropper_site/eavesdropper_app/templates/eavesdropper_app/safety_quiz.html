@@ -1,0 +1,102 @@
+{% extends "eavesdropper_app/base.html" %}
+
+{% block head_styles %}
+<style>
+    /* NOTE: We keep these specific style overrides */
+    .results-box {
+        margin-top: 30px;
+        padding: 20px;
+        border-radius: 8px;
+        border: 2px solid #004d99;
+        background-color: #f0f8ff;
+    }
+    .risk-level { font-size: 1.4em; font-weight: bold; }
+    .feedback-list { list-style: none; padding-left: 0; }
+    .feedback-list li { margin-bottom: 10px; padding-left: 15px; position: relative; }
+    .green { color: #198754; } 
+    .orange { color: #ffc107; } 
+    .red { color: #dc3545; } 
+    
+    /* NEW: Styling to make radio buttons easier to select */
+    .form-check-label {
+        padding: 8px 12px;
+        margin-bottom: 5px;
+        border-radius: 4px;
+        display: block;
+        cursor: pointer;
+        transition: background-color 0.2s;
+    }
+    .form-check-label:hover {
+        background-color: #e2e6ea; /* Light hover effect */
+    }
+</style>
+{% endblock head_styles %}
+
+
+{% block content %}
+    <div class="card bg-info-subtle border-info mb-4 shadow-sm">
+        <div class="card-body">
+            <h4 class="card-title text-dark">Essential Defense: The Three Must-Dos</h4>
+            <ul class="list-group list-group-flush small">
+                <li class="list-group-item bg-transparent">✅ **Encryption:** Always verify the **HTTPS** padlock before typing passwords.</li>
+                <li class="list-group-item bg-transparent">🔐 **Authentication:** Use **Multi-Factor Authentication (MFA)** on all key accounts.</li>
+                <li class="list-group-item bg-transparent">🌎 **Anonymity:** Use a **VPN** on any public Wi-Fi to create a secure tunnel.</li>
+            </ul>
+        </div>
+    </div>
+
+
+    <h1 class="mb-4 text-primary border-bottom pb-2">The "Am I Safe?" Quiz 🕵️‍♀️</h1>
+    <p class="lead mb-4">Assess your current habits against common eavesdropping threats. Your score reflects your overall digital hygiene.</p>
+
+    <form method="post">
+        {% csrf_token %}
+        
+                {% for field in form %}
+            <div class="card p-3 mb-4 border-secondary bg-light shadow-sm">
+                
+                                <label class="form-label text-dark fw-bold mb-3">{{ field.label }}</label>
+                
+                <div class="form-group">
+                    {% for choice in field %}
+                        <div class="form-check">
+                            <label class="form-check-label w-100 border rounded">
+                                {{ choice.tag }}
+                                <span class="ms-2">{{ choice.choice_label }}</span>
+                            </label>
+                        </div>
+                    {% endfor %}
+                </div>
+            </div>
+        {% endfor %}
+        
+        <button type="submit" class="btn btn-success btn-lg mt-3">Get My Score</button>
+    </form>
+
+    {% if results %}
+        <div class="results-box mt-5">
+            <h2 class="text-primary">Your Results</h2>
+            <p>Total Score: <strong>{{ results.score }}/{{ max_score }}</strong></p>
+            
+            <h3 class="mb-3">Risk Level: 
+                <span class="risk-level 
+                    {% if "Low" in results.risk %}green
+                    {% elif "Medium" in results.risk %}orange
+                    {% else %}red
+                    {% endif %}">
+                    {{ results.risk }}
+                </span>
+            </h3>
+            
+            <h4>Personalized Feedback:</h4>
+            <ul class="feedback-list">
+                {% for item in results.feedback %}
+                    <li class="border-start border-3 ps-2 {% if 'High Risk' in item or 'Critical Fix' in item %}text-danger{% endif %}">{{ item|safe }}</li>
+                {% endfor %}
+            </ul>
+            <p class="text-center mt-4">
+                Review the <a href="{% url 'info' %}" class="text-decoration-none">Threat Analysis</a> page for more detailed defenses.
+            </p>
+        </div>
+    {% endif %}
+{% endblock content %}

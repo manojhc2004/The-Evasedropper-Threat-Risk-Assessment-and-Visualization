@@ -1,0 +1,149 @@
+{% extends "eavesdropper_app/base.html" %}
+
+{% block content %}
+    <h1 class="mb-4 text-primary border-bottom pb-2">Threat Data Visualizations 📊</h1>
+    <p class="lead">Explore different aspects of the eavesdropping threat, including prevalence, detection difficulty, and defense effectiveness.</p>
+
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; margin-bottom: 30px;">
+
+        <div style="width: 49%; min-width: 300px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background-color: #f7f7f7; margin-bottom: 20px;">
+            <h2>1 & 2. Top Threat Prevalence (Doughnut & Legend)</h2>
+            <canvas id="prevDoughnutChart"></canvas>
+        </div>
+
+        <div style="width: 49%; min-width: 300px; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background-color: #f7f7f7; margin-bottom: 20px;">
+            <h2>3. Detection Difficulty (Bar Chart)</h2>
+            <canvas id="detectBarChart"></canvas>
+        </div>
+    </div>
+
+    <div style="width: 49%; min-width: 300px; margin: 0 auto; padding: 15px; border: 1px solid #e0e0e0; border-radius: 8px; background-color: #f7f7f7;">
+        <h2>4 & 5. Defense Effectiveness (Radar Chart)</h2>
+        <p style="text-align: center; color: #666; font-size: 0.9em;">(Effectiveness Score: 1=Low, 10=High)</p>
+        <canvas id="defenseRadarChart"></canvas>
+    </div>
+
+{% endblock content %}
+
+
+{% block extra_scripts %} 
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+    <script>
+        // --- DATA INJECTION FROM DJANGO CONTEXT ---
+        // CRITICAL: Assumes labels were processed with json.dumps() in views.py
+        
+        // 1. Array of Strings (Labels): Parsed from JSON string
+        const prevLabels = JSON.parse('{{ prev_labels|safe }}');
+        const detectLabels = JSON.parse('{{ detect_labels|safe }}');
+        const defenseLabels = JSON.parse('{{ defense_labels|safe }}');
+        
+        // 2. Array of Numbers (Data): Using the robust |join filter
+        const prevData = [{{ prev_data|join:", " }}];
+        const detectData = [{{ detect_data|join:", " }}];
+        const vpnData = [{{ vpn_data|join:", " }}];
+        const httpsData = [{{ https_data|join:", " }}];
+        
+        // 3. Array of Colors (Strings): Robust loop for comma control
+        const prevColors = [
+            {% for color in prev_colors %}
+                '{{ color }}'{% if not forloop.last %},{% endif %}
+            {% endfor %}
+        ];
+        // --- END DATA INJECTION ---
+
+
+        document.addEventListener('DOMContentLoaded', function() {
+            
+            // ===============================================
+            // CHART 1 & 2: THREAT PREVALENCE (Doughnut Chart)
+            // ===============================================
+            const ctx1 = document.getElementById('prevDoughnutChart').getContext('2d');
+            new Chart(ctx1, {
+                type: 'doughnut', 
+                data: {
+                    labels: prevLabels,
+                    datasets: [{
+                        label: 'Prevalence (%)',
+                        data: prevData,
+                        backgroundColor: prevColors, 
+                        hoverOffset: 4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        title: { display: true, text: 'Threat Distribution by Type (Hypothetical)' },
+                        legend: { position: 'bottom' }
+                    }
+                }
+            });
+
+            // ===============================================
+            // CHART 3: DETECTION DIFFICULTY (Bar Chart)
+            // ===============================================
+            const ctx2 = document.getElementById('detectBarChart').getContext('2d');
+            new Chart(ctx2, {
+                type: 'bar',
+                data: {
+                    labels: detectLabels,
+                    datasets: [{
+                        label: 'Difficulty Score (1=Low, 5=High)',
+                        data: detectData,
+                        backgroundColor: '#6c757d',
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: { beginAtZero: true, max: 5 }
+                    },
+                    plugins: {
+                        title: { display: true, text: 'Detection Difficulty by Attack Method' }
+                    }
+                }
+            });
+            
+            // ===============================================
+            // CHART 4 & 5: DEFENSE EFFECTIVENESS (Radar Chart)
+            // ===============================================
+            const ctx3 = document.getElementById('defenseRadarChart').getContext('2d');
+            new Chart(ctx3, {
+                type: 'radar',
+                data: {
+                    labels: defenseLabels,
+                    datasets: [{
+                        label: 'VPN Effectiveness',
+                        data: vpnData,
+                        backgroundColor: 'rgba(0, 123, 255, 0.2)',
+                        borderColor: '#007bff',
+                        pointBackgroundColor: '#007bff',
+                        borderWidth: 2
+                    },
+                    {
+                        label: 'HTTPS/TLS Effectiveness',
+                        data: httpsData,
+                        backgroundColor: 'rgba(40, 167, 69, 0.2)',
+                        borderColor: '#28a745',
+                        pointBackgroundColor: '#28a745',
+                        borderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        r: {
+                            angleLines: { display: false },
+                            suggestedMin: 0,
+                            suggestedMax: 10,
+                            pointLabels: { font: { size: 12 } }
+                        }
+                    },
+                    plugins: {
+                        title: { display: true, text: 'Effectiveness of Key Defenses Against Threats' }
+                    }
+                }
+            });
+        });
+    </script>
+{% endblock extra_scripts %}

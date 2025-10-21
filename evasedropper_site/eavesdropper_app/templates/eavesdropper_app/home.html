@@ -1,0 +1,28 @@
+{% extends "eavesdropper_app/base.html" %}
+
+{% block content %}
+    <h1 class="mb-4 text-primary border-bottom border-primary pb-2">Evasedropper Threat Analysis</h1>
+    <p class="lead">Eavesdropping attacks compromise privacy by intercepting private communications. Below are the common threat vectors.</p>
+    
+    <h2 class="mt-4 mb-3 text-secondary">Common Eavesdropping Threat Vectors</h2>
+    
+    <div class="row">
+        {% for threat in threats %}
+            <div class="col-12 mb-4">
+                <div class="card shadow-sm border-info">
+                    <div class="card-header threat-card-header">
+                        <h3 class="h5 mb-0">{{ threat.title }}</h3>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text"><strong>Summary:</strong> {{ threat.summary }}</p>
+                        <p class="card-text">{{ threat.description|linebreaks }}</p>
+                    </div>
+                </div>
+            </div>
+        {% empty %}
+            <div class="col-12">
+                <p class="alert alert-danger font-weight-bold">No threat information available. Please log into the Django Admin to add content.</p>
+            </div>
+        {% endfor %}
+    </div>
+{% endblock content %}
